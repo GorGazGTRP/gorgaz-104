@@ -42,6 +42,7 @@
   var KEY = "sb_publishable_mj_JbRVaQ6ZJ5IfRjPpSzA_7sDnT_yC";
   var URL = "https:||renuyxgqislgpndrehkx.supabase.co|rest|v1|state?id=eq.1&apikey=".split('|').join('/') + KEY;
   var actx = null;
+ var prevCount = -1;
 function beep() {
   try {
     if (!actx) actx = new AudioContext();
@@ -147,7 +148,9 @@ window.addEventListener('pointerdown', function() {
       document.getElementById('st').innerText='Онлайн • База подключена ✅';
       var state=(rows&&rows.at(0)&&rows.at(0).data)?rows.at(0).data:{calls:new Array(),nextTime:0};
       var h=JSON.stringify(state.calls)+'|'+openId;
-      if(h!==lastHash){if(lastHash!=='' && state.calls.length > JSON.parse(lastHash.split('|').at(0)).length)beep();lastHash=h;render(state);}
+      if(prevCount !== -1 && state.calls.length > prevCount) beep();
+prevCount = state.calls.length;
+if(h!==lastHash){lastHash=h;render(state);}
       if(!state.nextTime || Date.now()>=state.nextTime)createCall(false);
     }).catch(function(err){
       document.getElementById('st').innerText='Ошибка: '+err.message;
