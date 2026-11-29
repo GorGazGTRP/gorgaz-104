@@ -14,6 +14,7 @@
   #ui h2{font-size:15px;color:#f1c40f;margin-bottom:8px}
   .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px}
   #add{background:#f1c40f;color:#000;border:none;padding:4px 10px;border-radius:5px;font-weight:bold;cursor:pointer}
+  #add:hover{background:#f39c12}
   .log{background:rgba(255,255,255,.08);padding:8px;border-radius:6px;margin-bottom:7px;font-size:12px;border-left:4px solid #e74c3c;cursor:pointer}
   .del{float:right;color:#2ecc71;font-weight:bold;cursor:pointer;padding:0 4px}
   .m{position:absolute;width:28px;height:28px;background:#e74c3c;border:3px solid #f1c40f;border-radius:50%;transform:translate(-50%,-50%) scale(var(--s,1));cursor:pointer;z-index:20;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:10px;animation:p 1.4s infinite}
@@ -35,7 +36,7 @@
 <script>
   var DB = "https://firebaseio.com";
 
-  var vp=document.getElementById('vp'),box=document.getElementById('box'),img=document.getElementById('img'),sc=1,min=1,px=0,py=0,dr=0,sx=0,sy=0,openId=null,lastHash='';
+  var vp=document.getElementById('vp'),box=document.getElementById('box'),img=document.getElementById('img'),sc=1,min=1,px=0,py=0,dr=0,sx=0,sy=0,openId=null,lastHash='',busy=0;
   function upd(){
     var vw=vp.clientWidth,vh=vp.clientHeight,mw=(img.naturalWidth||1024)*sc,mh=(img.naturalHeight||968)*sc;
     px=mw<=vw?(vw-mw)/2:Math.min(0,Math.max(vw-mw,px));
@@ -61,12 +62,13 @@
   var inc="Запах газа в подъезде;Высокий;«Алло, это 104? В подъезде дико воняет газом, соседи выходят на улицу!»|Утечка на кухне;Критический;«Двигали плиту, шланг треснул, шипит сильно! Вентиль закис, не перекрыть!»|Повреждение трубы;Критический;«Грузовик задел жёлтую газовую трубу у дома, газ свистит на всю улицу!»|Сбой газового котла;Средний;«В частном доме котёл затух, сработал датчик загазованности, пахнет газом.»|Падение давления;Средний;«Конфорки еле горят и тухнут, как будто давление в трубе пропало.»".split('|');
 
   function render(calls){
-    var keys=calls?Object.keys(calls):new Array();
-    document.getElementById('c').innerText=keys.length;
+    var entries=calls?Object.entries(calls):new Array();
+    document.getElementById('c').innerText=entries.length;
     var lay=document.getElementById('lay'),logs=document.getElementById('logs');
     lay.innerHTML='';logs.innerHTML='';
-    for(var i=keys.length-1;i>=0;i--){
-      (function(id,c){
+    for(var i=entries.length-1;i>=0;i--){
+      (function(pair){
+        var id=pair.at(0),c=pair.at(1);
         var m=document.createElement('div');m.className='m';m.style.left=c.x+'%';m.style.top=c.y+'%';m.innerText='104';
         var p=document.createElement('div');p.className='pop';
         if(c.y<32)p.classList.add('dn');if(c.x<24)p.classList.add('lt');if(c.x>76)p.classList.add('rt');
@@ -81,25 +83,29 @@
         p.querySelector('.ok').onclick=delCall;
         it.onclick=function(){openId=id;render(calls);};
         it.querySelector('.del').onclick=delCall;
-      })(keys.at(i),calls[keys.at(i)]);
+      })(entries.at(i));
     }
   }
 
   function createCall(force){
+    if(busy)return;
+    busy=1;
     fetch(DB+'.json').then(function(r){return r.json();}).then(function(data){
       data=data||{};
       var calls=data.calls||{};
       var keys=Object.keys(calls);
-      if(keys.length>=7)return;
+      if(keys.length>=7){busy=0;return;}
       var now=Date.now();
-      if(!force && data.nextTime && now<data.nextTime)return;
+      if(!force && data.nextTime && now<data.nextTime){busy=0;return;}
       var nextDelay=Math.floor(Math.random()*1380001)+120000;
       var l=loc.at(Math.random()*loc.length).split(';'),t=inc.at(Math.random()*inc.length).split(';'),n=fio.at(Math.random()*fio.length);
       var d=new Date(),tm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
       var newCall={t:t.at(0),p:t.at(1),d:t.at(2),n:n,a:l.at(0),x:Math.min(96,Math.max(4,+l.at(1)+(Math.random()-.5)*3)),y:Math.min(96,Math.max(4,+l.at(2)+(Math.random()-.5)*3)),tm:tm};
-      fetch(DB+'/nextTime.json',{method:'PUT',body:JSON.stringify(now+nextDelay)});
-      fetch(DB+'/calls.json',{method:'POST',body:JSON.stringify(newCall)}).then(sync);
-    });
+      Promise.all([
+        fetch(DB+'/nextTime.json',{method:'PUT',body:JSON.stringify(now+nextDelay)}),
+        fetch(DB+'/calls.json',{method:'POST',body:JSON.stringify(newCall)})
+      ]).then(function(){busy=0;sync();}).catch(function(){busy=0;});
+    }).catch(function(){busy=0;});
   }
 
   function sync(){
@@ -116,95 +122,6 @@
   vp.onclick=function(e){if(!e.target.closest('.m')&&!e.target.closest('.pop')&&openId){openId=null;lastHash='';sync();}};
   sync();
   setInterval(sync,3000);
-</script>
-</body>
-</html>
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<title>Горгаз 104</title>
-<style>
-  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-  body,html{width:100%;height:100%;overflow:hidden;background:#14171d;user-select:none}
-  #vp{width:100%;height:100%;position:relative;overflow:hidden;cursor:grab}
-  #vp:active{cursor:grabbing}
-  #box{position:absolute;top:0;left:0;transform-origin:0 0}
-  #img{display:block;pointer-events:none}
-  #ui{position:fixed;top:15px;right:15px;width:300px;max-height:85vh;background:rgba(20,24,31,.95);color:#fff;padding:14px;border-radius:10px;z-index:1000;border-top:4px solid #f1c40f;overflow-y:auto}
-  #ui h2{font-size:15px;color:#f1c40f;margin-bottom:8px}
-  .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px}
-  #add{background:#f1c40f;color:#000;border:none;padding:4px 10px;border-radius:5px;font-weight:bold;cursor:pointer}
-  .log{background:rgba(255,255,255,.08);padding:8px;border-radius:6px;margin-bottom:7px;font-size:12px;border-left:4px solid #e74c3c;cursor:pointer}
-  .del{float:right;color:#2ecc71;font-weight:bold;cursor:pointer;padding:0 4px}
-  .m{position:absolute;width:28px;height:28px;background:#e74c3c;border:3px solid #f1c40f;border-radius:50%;transform:translate(-50%,-50%) scale(var(--s,1));cursor:pointer;z-index:20;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:10px;animation:p 1.4s infinite}
-  @keyframes p{0%{box-shadow:0 0 0 0 rgba(231,76,60,.9)}70%{box-shadow:0 0 0 16px rgba(231,76,60,0)}100%{box-shadow:0 0 0 0 rgba(231,76,60,0)}}
-  .pop{position:absolute;width:260px;background:#1a1f29;color:#fff;padding:11px;border-radius:8px;border:2px solid #f1c40f;font-size:12px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.95);z-index:200;display:none;cursor:default;bottom:34px;left:50%;transform:translateX(-50%);text-align:left}
-  .pop.on{display:block}.pop.dn{bottom:auto;top:34px}.pop.lt{left:0;transform:translateX(-10px)}.pop.rt{left:auto;right:0;transform:translateX(10px)}
-  .x{float:right;color:#aaa;cursor:pointer;font-weight:bold;margin-left:6px}
-  .q{background:rgba(255,255,255,.06);padding:6px;border-radius:5px;margin:6px 0;font-style:italic;border-left:2px solid #f1c40f}
-  .ok{width:100%;margin-top:5px;padding:6px;background:#27ae60;color:#fff;border:none;border-radius:5px;font-weight:bold;font-size:12px;cursor:pointer}
-</style>
-</head>
-<body>
-<div id="ui">
-  <h2>⚠️ Диспетчерская Горгаз (104)</h2>
-  <div class="row"><span>Заявок: <b id="c" style="color:#f1c40f">0</b> / 7</span><button id="add">+ Вызов</button></div>
-  <div id="logs"></div>
-</div>
-<div id="vp"><div id="box"><img id="img" src="map.png"><div id="lay"></div></div></div>
-<script>
-  var vp=document.getElementById('vp'),box=document.getElementById('box'),img=document.getElementById('img'),sc=1,min=1,px=0,py=0,dr=0,sx=0,sy=0,cnt=0;
-  function upd(){
-    var vw=vp.clientWidth,vh=vp.clientHeight,mw=(img.naturalWidth||1024)*sc,mh=(img.naturalHeight||968)*sc;
-    px=mw<=vw?(vw-mw)/2:Math.min(0,Math.max(vw-mw,px));
-    py=mh<=vh?(vh-mh)/2:Math.min(0,Math.max(vh-mh,py));
-    box.style.transform='translate('+px+'px,'+py+'px) scale('+sc+')';
-    document.documentElement.style.setProperty('--s',1/sc);
-  }
-  function rst(){
-    var vw=vp.clientWidth,vh=vp.clientHeight,nw=img.naturalWidth||1024,nh=img.naturalHeight||968;
-    min=sc=Math.min(vw/nw,vh/nh)*.96;px=(vw-nw*sc)/2;py=(vh-nh*sc)/2;upd();
-  }
-  img.onload=rst;rst();window.onresize=rst;
-  vp.addEventListener('wheel',function(e){
-    e.preventDefault();var n=Math.min(4,Math.max(min,sc*(e.deltaY<0?1.18:.85))),r=vp.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
-    px=mx-(mx-px)*(n/sc);py=my-(my-py)*(n/sc);sc=n;upd();
-  },{passive:false});
-  vp.onmousedown=function(e){if(e.button===0&&!e.target.closest('.m')&&!e.target.closest('.pop')){dr=1;sx=e.clientX-px;sy=e.clientY-py;}};
-  window.onmousemove=function(e){if(dr){px=e.clientX-sx;py=e.clientY-sy;upd();}};
-  window.onmouseup=function(){dr=0;};
-
-  var fio="Смирнов Алексей Викторович|Ковалёва Елена Сергеевна|Морозов Дмитрий Андреевич|Соколова Наталья Ивановна|Волков Сергей Николаевич|Лебедева Ольга Владимировна|Новиков Артём Олегович|Зайцева Татьяна Михайловна|Орлова Екатерина Дмитриевна|Попова Мария Владимировна|Васильева Светлана Алексеевна|Фёдорова Анастасия Игоревна".split('|');
-  var loc="г. Арзамас, ул. Ленина 14;49;40|г. Южный, пр-т Победы 8;86;84|г. Нижегородск, ул. Садовая 22;10;23|пгт. Батырево, ул. Центральная 5;79;15|д. Сосновка, ул. Луговая 11;35;55|д. Бусаево, ул. Речная 3;40;75|д. Гарель, ул. Заводская 1;87;53|д. Корякино, ул. Полевая 19;60;72|с. Роговичи, ул. Мира 7;83;29|п. Эдово, ул. Северная 12;10;4|д. Малиновка, ул. Лесная 9;13;72|мкр. Солнечный, ул. Дачная 16;84;67".split('|');
-  var inc="Запах газа в подъезде;Высокий;«Алло, это 104? В подъезде дико воняет газом, соседи выходят на улицу!»|Утечка на кухне;Критический;«Двигали плиту, шланг треснул, шипит сильно! Вентиль закис, не перекрыть!»|Повреждение трубы;Критический;«Грузовик задел жёлтую газовую трубу у дома, газ свистит на всю улицу!»|Сбой газового котла;Средний;«В частном доме котёл затух, сработал датчик загазованности, пахнет газом.»|Падение давления;Средний;«Конфорки еле горят и тухнут, как будто давление в трубе пропало.»".split('|');
-
-  function hide(){var a=document.querySelectorAll('.pop');for(var i=0;i<a.length;i++)a.item(i).classList.remove('on');}
-  function call(open){
-    if(cnt>=7)return;
-    var l=loc.at(Math.random()*loc.length).split(';'),t=inc.at(Math.random()*inc.length).split(';'),n=fio.at(Math.random()*fio.length);
-    var fx=Math.min(96,Math.max(4,+l.at(1)+(Math.random()-.5)*3)),fy=Math.min(96,Math.max(4,+l.at(2)+(Math.random()-.5)*3));
-    var d=new Date(),tm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-    var m=document.createElement('div');m.className='m';m.style.left=fx+'%';m.style.top=fy+'%';m.innerText='104';
-    var p=document.createElement('div');p.className='pop';
-    if(fy<32)p.classList.add('dn');if(fx<24)p.classList.add('lt');if(fx>76)p.classList.add('rt');
-    p.innerHTML='<span class="x">✖</span><b style="color:#f1c40f">⚠️ '+t.at(0)+'</b><br><b>Вызывающий:</b> '+n+'<br><b>Адрес:</b> '+l.at(0)+'<br><b>Приоритет:</b> '+t.at(1)+' | '+tm+'<div class="q">'+t.at(2)+'</div><button class="ok">✅ Закрыть вызов</button>';
-    if(open){hide();p.classList.add('on');}
-    m.appendChild(p);document.getElementById('lay').appendChild(m);
-    var it=document.createElement('div');it.className='log';it.innerHTML='<span class="del">✔</span><b>('+tm+') '+t.at(0)+'</b><br>'+l.at(0);
-    document.getElementById('logs').prepend(it);
-    cnt++;document.getElementById('c').innerText=cnt;
-    var off=0;function cls(){if(!off){off=1;m.remove();it.remove();cnt--;document.getElementById('c').innerText=cnt;}}
-    m.onclick=function(e){e.stopPropagation();hide();p.classList.add('on');};
-    p.querySelector('.x').onclick=function(e){e.stopPropagation();p.classList.remove('on');};
-    p.querySelector('.ok').onclick=function(e){e.stopPropagation();cls();};
-    it.onclick=function(){hide();p.classList.add('on');};
-    it.querySelector('.del').onclick=function(e){e.stopPropagation();cls();};
-  }
-  function loop(){setTimeout(function(){call(0);loop();},Math.floor(Math.random()*1380001)+120000);}
-  document.getElementById('add').onclick=function(){call(1);};
-  vp.onclick=function(e){if(!e.target.closest('.m')&&!e.target.closest('.pop'))hide();};
-  call(1);loop();
 </script>
 </body>
 </html>
