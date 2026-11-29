@@ -58,6 +58,23 @@
   .crew-tag{margin-top:5px;font-size:11px;color:#38bdf8;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.25);padding:3px 7px;border-radius:5px;display:inline-block}
   .m-nicks{position:absolute;top:29px;left:50%;transform:translateX(-50%);background:rgba(15,20,28,.92);color:#38bdf8;border:1px solid rgba(56,189,248,.5);padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none;box-shadow:0 3px 8px rgba(0,0,0,.8)}
   .jn{width:100%;margin-top:6px;padding:7px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:none;border-radius:6px;font-weight:bold;font-size:12px;cursor:pointer}
+   .rbadge{font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;text-transform:uppercase;background:rgba(148,163,184,.2);color:#cbd5e1}
+  .rbadge.mod{background:rgba(56,189,248,.2);color:#38bdf8;border:1px solid rgba(56,189,248,.4)}
+  .rbadge.admin{background:rgba(241,196,15,.2);color:#f1c40f;border:1px solid rgba(241,196,15,.45)}
+  .role-btns{display:flex;gap:7px;margin-bottom:10px}
+  .rbtn{flex:1;padding:8px 6px;border:none;border-radius:8px;font-weight:800;font-size:11.5px;cursor:pointer;display:none}
+  #btn-disp{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff}
+  #btn-adm{background:linear-gradient(135deg,#f1c40f,#e67e22);color:#111}
+  .modal-bg{position:fixed;inset:0;background:rgba(8,11,16,.75);backdrop-filter:blur(6px);z-index:3000;display:none;align-items:center;justify-content:center}
+  .modal-bg.open{display:flex}
+  .mcard{width:380px;max-height:82vh;background:linear-gradient(165deg,#181f2c,#0e1219);border:1px solid rgba(255,255,255,.15);border-top:4px solid #38bdf8;border-radius:14px;padding:18px;color:#fff;box-shadow:0 18px 45px rgba(0,0,0,.9);overflow-y:auto}
+  .mcard.adm-theme{border-top-color:#f1c40f;width:410px}
+  .mhdr{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
+  .mhdr h3{font-size:15px;text-transform:uppercase;color:#38bdf8}
+  .adm-theme .mhdr h3{color:#f1c40f}
+  .mclose{background:rgba(255,255,255,.1);border:none;color:#fff;width:26px;height:26px;border-radius:6px;cursor:pointer;font-weight:bold}
+  .urow{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.05);padding:8px 10px;border-radius:8px;margin-bottom:7px;border:1px solid rgba(255,255,255,.07);font-size:12.5px}
+  .r-sel{background:#1e2636;color:#fff;border:1px solid rgba(241,196,15,.4);border-radius:6px;padding:4px 7px;font-size:11.5px;font-weight:700;cursor:pointer;outline:none}
   .jn.leave{background:rgba(231,76,60,.25);border:1px solid #e74c3c;color:#ff7675}
 </style>
 </head>
@@ -78,6 +95,28 @@
     <div id="aerr"></div>
   </div>
 </div>
+ <div class="modal-bg" id="mod-disp">
+  <div class="mcard">
+    <div class="mhdr">
+      <h3>🎧 Пульт диспетчера (104)</h3>
+      <button class="mclose" onclick="document.getElementById('mod-disp').classList.remove('open')">✖</button>
+    </div>
+    <p style="font-size:12px;color:#94a3b8;margin-bottom:12px">Создание и удаление вызовов на карте:</p>
+    <button class="abtn" id="add" style="background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;margin-bottom:12px">+ Создать новый вызов на карте</button>
+    <div id="disp-list"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="mod-adm">
+  <div class="mcard adm-theme">
+    <div class="mhdr">
+      <h3>👑 Панель Администратора</h3>
+      <button class="mclose" onclick="document.getElementById('mod-adm').classList.remove('open')">✖</button>
+    </div>
+    <p style="font-size:12px;color:#94a3b8;margin-bottom:12px">Выдача прав диспетчера (модератора) сотрудникам:</p>
+    <div id="adm-users">Загрузка...</div>
+  </div>
+</div>
 <div id="ui">
   <div class="hdr">
     <img src="logo.png" alt="104">
@@ -86,13 +125,19 @@
       <div class="hdr-s"><span class="dot" id="dot"></span><span id="st">Подключение к базе...</span></div>
     </div>
   </div>
-   <div class="userbar">
-    <span>👷 Сотрудник: <b id="me" style="color:#f1c40f">—</b></span>
+     <div class="userbar">
+    <div>
+      <div style="font-weight:700;color:#fff" id="me">—</div>
+      <span class="rbadge" id="my-role">Сотрудник</span>
+    </div>
     <button id="out">Выйти</button>
+  </div>
+  <div class="role-btns">
+    <button class="rbtn" id="btn-disp">🎧 Диспетчерская</button>
+    <button class="rbtn" id="btn-adm">👑 Админ-панель</button>
   </div>
   <div class="bar">
     <span>Активных вызовов: <b id="c" style="color:#f1c40f;font-size:14px">0</b> / 7</span>
-    <button id="add">+ Вызов</button>
   </div>
   <div id="logs"></div>
 </div>
@@ -102,26 +147,68 @@
   var URL = "https:||renuyxgqislgpndrehkx.supabase.co|rest|v1|state?id=eq.1&apikey=".split('|').join('/') + KEY;
    var BASE = "https:||renuyxgqislgpndrehkx.supabase.co|rest|v1|".split('|').join('/');
   var UURL = BASE + "users?apikey=" + KEY;
-  var me = localStorage.getItem('gg_user') || '', mode = 'in';
+    var me = localStorage.getItem('gg_user') || '';
+  var myRole = localStorage.getItem('gg_role') || 'worker';
+  var mode = 'in';
 
-  function setUser(nick){
-    me = nick;
-    if(nick){
-      localStorage.setItem('gg_user', nick);
-      document.getElementById('auth').style.display = 'none';
-      document.getElementById('me').innerText = nick;
-      var low = nick.toLowerCase();
-      document.getElementById('add').style.display = (low.indexOf('admin')!==-1 || low.indexOf('disp')!==-1) ? 'inline-block' : 'none';
+  function applyRoleUI(){
+    var rb = document.getElementById('my-role');
+    rb.className = 'rbadge';
+    if(myRole === 'admin'){
+      rb.innerText = '👑 Администратор';
+      rb.classList.add('admin');
+      document.getElementById('btn-disp').style.display = 'block';
+      document.getElementById('btn-adm').style.display = 'block';
+    } else if(myRole === 'mod'){
+      rb.innerText = '🎧 Диспетчер';
+      rb.classList.add('mod');
+      document.getElementById('btn-disp').style.display = 'block';
+      document.getElementById('btn-adm').style.display = 'none';
     } else {
-      localStorage.removeItem('gg_user');
-      document.getElementById('auth').style.display = 'flex';
+      rb.innerText = '👷 Сотрудник';
+      document.getElementById('btn-disp').style.display = 'none';
+      document.getElementById('btn-adm').style.display = 'none';
     }
   }
-  setUser(me);
+
+  function refreshMyRole(){
+    if(!me) return;
+    fetch(BASE + "users?nick=eq." + encodeURIComponent(me) + "&apikey=" + KEY).then(function(r){ return r.json(); }).then(function(rows){
+      if(rows && rows.length > 0){
+        var r = rows.at(0).role || 'worker';
+        if(r !== myRole){
+          myRole = r;
+          localStorage.setItem('gg_role', r);
+          applyRoleUI();
+          lastHash = '';
+          sync();
+        }
+      }
+    }).catch(function(){});
+  }
+
+  function setUser(nick, role){
+    me = nick;
+    if(nick){
+      myRole = role || 'worker';
+      localStorage.setItem('gg_user', nick);
+      localStorage.setItem('gg_role', myRole);
+      document.getElementById('auth').style.display = 'none';
+      document.getElementById('me').innerText = nick;
+      applyRoleUI();
+      refreshMyRole();
+    } else {
+      localStorage.removeItem('gg_user');
+      localStorage.removeItem('gg_role');
+      document.getElementById('auth').style.display = 'flex';
+    }
+    lastHash = '';
+  }
+  setUser(me, myRole);
 
   document.getElementById('t-in').onclick = function(){ mode='in'; this.classList.add('on'); document.getElementById('t-reg').classList.remove('on'); document.getElementById('ago').innerText='Войти на смену'; document.getElementById('aerr').innerText=''; };
   document.getElementById('t-reg').onclick = function(){ mode='reg'; this.classList.add('on'); document.getElementById('t-in').classList.remove('on'); document.getElementById('ago').innerText='Зарегистрироваться'; document.getElementById('aerr').innerText=''; };
-  document.getElementById('out').onclick = function(){ setUser(''); };
+  document.getElementById('out').onclick = function(){ setUser('', 'worker'); };
 
   document.getElementById('ago').onclick = function(){
     var nick = document.getElementById('unick').value.trim();
@@ -132,15 +219,54 @@
     err.innerText = 'Проверка...';
     fetch(BASE + "users?nick=eq." + encodeURIComponent(nick) + "&apikey=" + KEY).then(function(r){ return r.json(); }).then(function(rows){
       if(mode === 'reg'){
-        if(rows && rows.length){ err.innerText='Этот ник уже занят!'; return; }
-        fetch(UURL, { method:'POST', headers:{"Content-Type":"application/json"}, body:JSON.stringify({nick:nick, pass:pass}) }).then(function(res){ if(!res.ok) throw new Error('Ошибка базы ' + res.status); err.innerText=''; setUser(nick); }).catch(function(e){ err.innerText = e.message; });
+        if(rows && rows.length > 0){ err.innerText='Этот ник уже занят!'; return; }
+        fetch(UURL, { method:'POST', headers:{"Content-Type":"application/json"}, body:JSON.stringify({nick:nick, pass:pass, role:'worker'}) }).then(function(res){
+          if(!res.ok) throw new Error('Ошибка базы: ' + res.status);
+          err.innerText=''; setUser(nick, 'worker');
+        }).catch(function(e){ err.innerText = e.message; });
       } else {
-        if(!rows || rows.length === 0){ err.innerText='Аккаунт не найден. Переключитесь на Регистрацию.'; return; }
+        if(!rows){ err.innerText='Ошибка ответа базы'; return; }
+        if(rows.length === 0){ err.innerText='Аккаунт не найден. Переключитесь на Регистрацию.'; return; }
         if(rows.at(0).pass !== pass){ err.innerText='Неверный пароль!'; return; }
-        err.innerText=''; setUser(nick);
+        err.innerText=''; setUser(nick, rows.at(0).role || 'worker');
       }
     }).catch(function(){ err.innerText='Ошибка связи с базой'; });
   };
+
+  document.getElementById('btn-disp').onclick = function(){ document.getElementById('mod-disp').classList.add('open'); };
+
+  function loadAdminUsers(){
+    var box = document.getElementById('adm-users');
+    box.innerHTML = 'Загрузка...';
+    fetch(BASE + "users?select=nick,role&order=nick.asc&apikey=" + KEY).then(function(r){ return r.json(); }).then(function(list){
+      box.innerHTML = '';
+      if(!list || list.length === 0){ box.innerHTML = 'Пользователей пока нет'; return; }
+      list.forEach(function(u){
+        var row = document.createElement('div');
+        row.className = 'urow';
+        var cur = u.role || 'worker';
+        var sel = '<select class="r-sel" data-nick="'+u.nick+'">' +
+          '<option value="worker"'+(cur==='worker'?' selected':'')+'>👷 Сотрудник</option>' +
+          '<option value="mod"'+(cur==='mod'?' selected':'')+'>🎧 Диспетчер</option>' +
+          '<option value="admin"'+(cur==='admin'?' selected':'')+'>👑 Админ</option>' +
+          '</select>';
+        row.innerHTML = '<b>'+u.nick+'</b>' + sel;
+        box.appendChild(row);
+      });
+      box.querySelectorAll('.r-sel').forEach(function(s){
+        s.onchange = function(){
+          var targetNick = this.getAttribute('data-nick');
+          var newRole = this.value;
+          fetch(BASE + "users?nick=eq." + encodeURIComponent(targetNick) + "&apikey=" + KEY, {
+            method:'PATCH',
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({role:newRole})
+          }).then(function(){ if(targetNick === me) refreshMyRole(); });
+        };
+      });
+    });
+  }
+  document.getElementById('btn-adm').onclick = function(){ document.getElementById('mod-adm').classList.add('open'); loadAdminUsers(); };
   var actx = null;
  var prevCount = -1;
 function beep() {
@@ -194,6 +320,9 @@ window.addEventListener('pointerdown', function() {
     document.getElementById('c').innerText=calls.length;
     var lay=document.getElementById('lay'),logs=document.getElementById('logs');
     lay.innerHTML='';logs.innerHTML='';
+       var canManage = (myRole === 'admin') ? true : (myRole === 'mod');
+    var dlist = document.getElementById('disp-list');
+    dlist.innerHTML = '';
     for(var i=calls.length-1;i>=0;i--){
             (function(c){
         var crew=c.crew||new Array();
@@ -209,7 +338,16 @@ window.addEventListener('pointerdown', function() {
         var it=document.createElement('div');it.className='log'+cls;
         it.innerHTML='<div class="log-top"><div><span class="badge">'+c.p+'</span> <span style="color:#94a3b8;font-size:11px">'+c.tm+'</span></div><span class="del" title="Закрыть вызов">✔</span></div><div style="font-weight:700;color:#fff;margin-bottom:2px">'+c.t+'</div><div class="addr">📍 '+c.a+'</div>'+(crew.length?'<div class="crew-tag">🚒 '+crew.join(', ')+'</div>':'');
         logs.appendChild(it);
-
+        if(!canManage){
+          p.querySelector('.ok').style.display = 'none';
+          it.querySelector('.del').style.display = 'none';
+        } else {
+          var dit = document.createElement('div');
+          dit.className = 'urow';
+          dit.innerHTML = '<div><b>'+c.t+'</b><br><span style="font-size:11px;color:#94a3b8">'+c.a+'</span></div><button class="del">Удалить</button>';
+          dit.querySelector('.del').onclick = delCall;
+          dlist.appendChild(dit);
+        }
         function toggleJoin(e){
           e.stopPropagation();
           if(!me)return;
@@ -266,7 +404,7 @@ window.addEventListener('pointerdown', function() {
     }).then(function(rows){
       document.getElementById('st').innerText='Онлайн • База подключена ✅';
       var state=(rows&&rows.at(0)&&rows.at(0).data)?rows.at(0).data:{calls:new Array(),nextTime:0};
-      var h=JSON.stringify(state.calls)+'|'+openId;
+            var h=JSON.stringify(state.calls)+'|'+openId+'|'+me+'|'+myRole;
       if(prevCount !== -1 && state.calls.length > prevCount) beep();
 prevCount = state.calls.length;
 if(h!==lastHash){lastHash=h;render(state);}
@@ -280,6 +418,7 @@ if(h!==lastHash){lastHash=h;render(state);}
   vp.onclick=function(e){if(!e.target.closest('.m')&&!e.target.closest('.pop')&&openId){openId=null;lastHash='';sync();}};
   sync();
   setInterval(sync,3000);
+   setInterval(refreshMyRole, 8000);
 </script>
 </body>
 </html>
