@@ -42,10 +42,42 @@
   .x{float:right;color:#aaa;cursor:pointer;font-weight:bold;margin-left:6px}
   .q{background:rgba(255,255,255,.06);padding:6px;border-radius:5px;margin:6px 0;font-style:italic;border-left:2px solid #f1c40f}
   .ok{width:100%;margin-top:5px;padding:6px;background:#27ae60;color:#fff;border:none;border-radius:5px;font-weight:bold;font-size:12px;cursor:pointer}
+  #auth{position:fixed;inset:0;background:rgba(10,13,18,.88);backdrop-filter:blur(14px);z-index:5000;display:flex;align-items:center;justify-content:center}
+  .acard{width:350px;background:linear-gradient(165deg,#181e29,#0f131a);border:1px solid rgba(241,196,15,.3);border-top:4px solid #f1c40f;border-radius:16px;padding:24px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.9);text-align:center}
+  .acard img{width:56px;height:56px;border-radius:12px;border:2px solid #f1c40f;margin-bottom:10px}
+  .acard h2{font-size:18px;color:#f1c40f;margin-bottom:4px;text-transform:uppercase}
+  .acard p{font-size:12px;color:#94a3b8;margin-bottom:16px}
+  .tabs{display:flex;gap:6px;margin-bottom:14px;background:rgba(255,255,255,.05);padding:4px;border-radius:9px}
+  .tab{flex:1;padding:7px;border:none;border-radius:7px;background:transparent;color:#94a3b8;font-weight:700;font-size:12px;cursor:pointer}
+  .tab.on{background:#f1c40f;color:#111}
+  .inp{width:100%;padding:10px 12px;margin-bottom:10px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#fff;font-size:13px;outline:none}
+  .abtn{width:100%;padding:11px;border:none;border-radius:9px;background:linear-gradient(135deg,#f1c40f,#e67e22);color:#111;font-weight:800;font-size:13px;cursor:pointer;margin-top:4px}
+  #aerr{color:#ff7675;font-size:12px;margin-top:10px;min-height:16px}
+  .userbar{display:flex;justify-content:space-between;align-items:center;font-size:12px;background:rgba(241,196,15,.1);border:1px solid rgba(241,196,15,.25);padding:6px 10px;border-radius:8px;margin-bottom:10px}
+  #out{background:rgba(231,76,60,.2);color:#ff7675;border:1px solid rgba(231,76,60,.4);padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer}
+  .crew-tag{margin-top:5px;font-size:11px;color:#38bdf8;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.25);padding:3px 7px;border-radius:5px;display:inline-block}
+  .m-nicks{position:absolute;top:29px;left:50%;transform:translateX(-50%);background:rgba(15,20,28,.92);color:#38bdf8;border:1px solid rgba(56,189,248,.5);padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none;box-shadow:0 3px 8px rgba(0,0,0,.8)}
+  .jn{width:100%;margin-top:6px;padding:7px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:none;border-radius:6px;font-weight:bold;font-size:12px;cursor:pointer}
+  .jn.leave{background:rgba(231,76,60,.25);border:1px solid #e74c3c;color:#ff7675}
 </style>
 </head>
 <body>
 <div id="bg"></div>
+ <div id="auth">
+  <div class="acard">
+    <img src="logo.png" alt="104">
+    <h2>Горгаз • Служба 104</h2>
+    <p>Авторизация сотрудника аварийной службы</p>
+    <div class="tabs">
+      <button class="tab on" id="t-in">Вход</button>
+      <button class="tab" id="t-reg">Регистрация</button>
+    </div>
+    <input class="inp" id="unick" placeholder="Ник на английском (Ivan_Ivanov)" maxlength="24">
+    <input class="inp" id="upass" type="password" placeholder="Пароль" maxlength="32">
+    <button class="abtn" id="ago">Войти на смену</button>
+    <div id="aerr"></div>
+  </div>
+</div>
 <div id="ui">
   <div class="hdr">
     <img src="logo.png" alt="104">
@@ -53,6 +85,10 @@
       <div class="hdr-t">Горгаз • Служба 104</div>
       <div class="hdr-s"><span class="dot" id="dot"></span><span id="st">Подключение к базе...</span></div>
     </div>
+  </div>
+   <div class="userbar">
+    <span>👷 Сотрудник: <b id="me" style="color:#f1c40f">—</b></span>
+    <button id="out">Выйти</button>
   </div>
   <div class="bar">
     <span>Активных вызовов: <b id="c" style="color:#f1c40f;font-size:14px">0</b> / 7</span>
@@ -64,6 +100,47 @@
 <script>
   var KEY = "sb_publishable_mj_JbRVaQ6ZJ5IfRjPpSzA_7sDnT_yC";
   var URL = "https:||renuyxgqislgpndrehkx.supabase.co|rest|v1|state?id=eq.1&apikey=".split('|').join('/') + KEY;
+   var BASE = "https:||renuyxgqislgpndrehkx.supabase.co|rest|v1|".split('|').join('/');
+  var UURL = BASE + "users?apikey=" + KEY;
+  var me = localStorage.getItem('gg_user') || '', mode = 'in';
+
+  function setUser(nick){
+    me = nick;
+    if(nick){
+      localStorage.setItem('gg_user', nick);
+      document.getElementById('auth').style.display = 'none';
+      document.getElementById('me').innerText = nick;
+      var low = nick.toLowerCase();
+      document.getElementById('add').style.display = (low.indexOf('admin')!==-1 || low.indexOf('disp')!==-1) ? 'inline-block' : 'none';
+    } else {
+      localStorage.removeItem('gg_user');
+      document.getElementById('auth').style.display = 'flex';
+    }
+  }
+  setUser(me);
+
+  document.getElementById('t-in').onclick = function(){ mode='in'; this.classList.add('on'); document.getElementById('t-reg').classList.remove('on'); document.getElementById('ago').innerText='Войти на смену'; document.getElementById('aerr').innerText=''; };
+  document.getElementById('t-reg').onclick = function(){ mode='reg'; this.classList.add('on'); document.getElementById('t-in').classList.remove('on'); document.getElementById('ago').innerText='Зарегистрироваться'; document.getElementById('aerr').innerText=''; };
+  document.getElementById('out').onclick = function(){ setUser(''); };
+
+  document.getElementById('ago').onclick = function(){
+    var nick = document.getElementById('unick').value.trim();
+    var pass = document.getElementById('upass').value.trim();
+    var err = document.getElementById('aerr');
+    if(!/^[A-Za-z0-9_]{3,24}$/.test(nick)){ err.innerText='Ник на английском (3-24 символа, например Ivan_Ivanov)'; return; }
+    if(pass.length < 3){ err.innerText='Пароль не короче 3 символов'; return; }
+    err.innerText = 'Проверка...';
+    fetch(BASE + "users?nick=eq." + encodeURIComponent(nick) + "&apikey=" + KEY).then(function(r){ return r.json(); }).then(function(rows){
+      if(mode === 'reg'){
+        if(rows && rows.length){ err.innerText='Этот ник уже занят!'; return; }
+        fetch(UURL, { method:'POST', headers:{"Content-Type":"application/json"}, body:JSON.stringify({nick:nick, pass:pass}) }).then(function(){ err.innerText=''; setUser(nick); });
+      } else {
+        if(!rows || !rows.length){ err.innerText='Аккаунт не найден. Переключитесь на Регистрацию.'; return; }
+        if(rows.at(0).pass !== pass){ err.innerText='Неверный пароль!'; return; }
+        err.innerText=''; setUser(nick);
+      }
+    }).catch(function(){ err.innerText='Ошибка связи с базой'; });
+  };
   var actx = null;
  var prevCount = -1;
 function beep() {
@@ -118,17 +195,34 @@ window.addEventListener('pointerdown', function() {
     var lay=document.getElementById('lay'),logs=document.getElementById('logs');
     lay.innerHTML='';logs.innerHTML='';
     for(var i=calls.length-1;i>=0;i--){
-      (function(c){
-        var m=document.createElement('div');m.className='m';m.style.left=c.x+'%';m.style.top=c.y+'%';m.innerText='104';
+            (function(c){
+        var crew=c.crew||new Array();
+        var joined=me && crew.indexOf(me)!==-1;
+        var m=document.createElement('div');m.className='m';m.style.left=c.x+'%';m.style.top=c.y+'%';
+        m.innerHTML='104'+(crew.length?'<div class="m-nicks">🚒 '+crew.join(', ')+'</div>':'');
         var p=document.createElement('div');p.className='pop';
         if(c.y<32)p.classList.add('dn');if(c.x<24)p.classList.add('lt');if(c.x>76)p.classList.add('rt');
         if(openId===c.id)p.classList.add('on');
-        p.innerHTML='<span class="x">✖</span><b style="color:#f1c40f">⚠️ '+c.t+'</b><br><b>Вызывающий:</b> '+c.n+'<br><b>Адрес:</b> '+c.a+'<br><b>Приоритет:</b> '+c.p+' | '+c.tm+'<div class="q">'+c.d+'</div><button class="ok">✅ Закрыть вызов</button>';
+        p.innerHTML='<span class="x">✖</span><b style="color:#f1c40f;font-size:13px">⚠️ '+c.t+'</b><br><div style="margin-top:5px"><b>Вызывающий:</b> '+c.n+'<br><b>Адрес:</b> '+c.a+'<br><b>Приоритет:</b> '+c.p+' • '+c.tm+'<br><b>На вызове:</b> <span style="color:#38bdf8">'+(crew.length?crew.join(', '):'Никого')+'</span></div><div class="q">'+c.d+'</div><button class="jn'+(joined?' leave':'')+'">'+(joined?'🚪 Покинуть вызов':'🚒 Присоединиться к вызову')+'</button><button class="ok">✅ Закрыть вызов</button>';
         m.appendChild(p);lay.appendChild(m);
-       var cls=c.p==='Средний'?' p-mid':(c.p==='Высокий'?' p-high':'');
-var it=document.createElement('div');it.className='log'+cls;
-it.innerHTML='<div class="log-top"><div><span class="badge">'+c.p+'</span> <span style="color:#94a3b8;font-size:11px">'+c.tm+'</span></div><span class="del" title="Закрыть вызов">✔</span></div><div style="font-weight:700;color:#fff;margin-bottom:2px">'+c.t+'</div><div class="addr">📍 '+c.a+'</div>';
+        var cls=c.p==='Средний'?' p-mid':(c.p==='Высокий'?' p-high':'');
+        var it=document.createElement('div');it.className='log'+cls;
+        it.innerHTML='<div class="log-top"><div><span class="badge">'+c.p+'</span> <span style="color:#94a3b8;font-size:11px">'+c.tm+'</span></div><span class="del" title="Закрыть вызов">✔</span></div><div style="font-weight:700;color:#fff;margin-bottom:2px">'+c.t+'</div><div class="addr">📍 '+c.a+'</div>'+(crew.length?'<div class="crew-tag">🚒 '+crew.join(', ')+'</div>':'');
         logs.appendChild(it);
+
+        function toggleJoin(e){
+          e.stopPropagation();
+          if(!me)return;
+          var nextCalls=calls.map(function(item){
+            if(item.id!==c.id)return item;
+            var arr=(item.crew||new Array()).slice();
+            var idx=arr.indexOf(me);
+            if(idx===-1)arr.push(me); else arr.splice(idx,1);
+            item.crew=arr;
+            return item;
+          });
+          saveState({calls:nextCalls,nextTime:state.nextTime});
+        }
         function delCall(e){
           e.stopPropagation();
           if(openId===c.id)openId=null;
@@ -137,12 +231,11 @@ it.innerHTML='<div class="log-top"><div><span class="badge">'+c.p+'</span> <span
         }
         m.onclick=function(e){e.stopPropagation();openId=c.id;render(state);};
         p.querySelector('.x').onclick=function(e){e.stopPropagation();openId=null;render(state);};
+        p.querySelector('.jn').onclick=toggleJoin;
         p.querySelector('.ok').onclick=delCall;
         it.onclick=function(){openId=c.id;render(state);};
         it.querySelector('.del').onclick=delCall;
       })(calls.at(i));
-    }
-  }
 
   function saveState(newState){
     return fetch(URL,{method:'PATCH',headers:{"Content-Type":"application/json"},body:JSON.stringify({data:newState})}).then(function(){lastHash='';sync();});
