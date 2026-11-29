@@ -12,14 +12,29 @@
   #vp:active{cursor:grabbing}
   #box{position:absolute;top:0;left:0;transform-origin:0 0;box-shadow:0 0 40px rgba(0,0,0,0.75)}
   #img{display:block;pointer-events:none}
-  #ui{position:fixed;top:15px;right:15px;width:305px;max-height:85vh;background:rgba(20,24,31,.95);color:#fff;padding:14px;border-radius:10px;z-index:1000;border-top:4px solid #f1c40f;overflow-y:auto;box-shadow:0 8px 25px rgba(0,0,0,0.6)}
-  #ui h2{font-size:15px;color:#f1c40f;margin-bottom:8px}
-  .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px}
-  #st{font-size:11px;color:#95a5a6;margin-bottom:10px}
-  #add{background:#f1c40f;color:#000;border:none;padding:4px 10px;border-radius:5px;font-weight:bold;cursor:pointer}
-  #add:hover{background:#f39c12}
-  .log{background:rgba(255,255,255,.08);padding:8px;border-radius:6px;margin-bottom:7px;font-size:12px;border-left:4px solid #e74c3c;cursor:pointer}
-  .del{float:right;color:#2ecc71;font-weight:bold;cursor:pointer;padding:0 4px}
+    #ui{position:fixed;top:16px;right:16px;width:330px;max-height:86vh;background:linear-gradient(165deg,rgba(22,27,36,.94),rgba(13,16,22,.96));backdrop-filter:blur(12px);color:#f1f5f9;padding:16px;border-radius:14px;z-index:1000;border:1px solid rgba(241,196,15,.25);border-top:4px solid #f1c40f;overflow-y:auto;box-shadow:0 12px 35px rgba(0,0,0,.75)}
+  #ui::-webkit-scrollbar{width:5px}
+  #ui::-webkit-scrollbar-thumb{background:rgba(241,196,15,.35);border-radius:4px}
+  .hdr{display:flex;align-items:center;gap:11px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .hdr img{width:38px;height:38px;border-radius:9px;object-fit:cover;border:1.5px solid #f1c40f;box-shadow:0 0 12px rgba(241,196,15,.3)}
+  .hdr-t{font-size:15px;font-weight:800;color:#f1c40f;letter-spacing:.3px;text-transform:uppercase}
+  .hdr-s{font-size:11px;color:#94a3b8;margin-top:2px;display:flex;align-items:center;gap:6px}
+  .dot{width:7px;height:7px;border-radius:50%;background:#2ecc71;box-shadow:0 0 8px #2ecc71;display:inline-block}
+  .bar{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.04);padding:8px 11px;border-radius:9px;margin-bottom:12px;border:1px solid rgba(255,255,255,.06);font-size:13px}
+  #add{background:linear-gradient(135deg,#f1c40f,#e67e22);color:#111;border:none;padding:6px 12px;border-radius:7px;font-weight:800;font-size:12px;cursor:pointer;transition:.15s;box-shadow:0 3px 10px rgba(241,196,15,.25)}
+  #add:hover{transform:translateY(-1px);filter:brightness(1.08)}
+  .log{background:rgba(255,255,255,.05);padding:10px 11px;border-radius:9px;margin-bottom:8px;font-size:12px;border:1px solid rgba(255,255,255,.06);border-left:4px solid #e74c3c;cursor:pointer;transition:.15s}
+  .log:hover{background:rgba(255,255,255,.09);transform:translateX(-2px)}
+  .log.p-mid{border-left-color:#f1c40f}
+  .log.p-high{border-left-color:#e67e22}
+  .log-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px}
+  .badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;text-transform:uppercase;background:rgba(231,76,60,.2);color:#ff7675;border:1px solid rgba(231,76,60,.4)}
+  .p-mid .badge{background:rgba(241,196,15,.15);color:#ffeaa7;border-color:rgba(241,196,15,.35)}
+  .p-high .badge{background:rgba(230,126,34,.2);color:#fab1a0;border-color:rgba(230,126,34,.4)}
+  .del{background:rgba(46,204,113,.15);color:#2ecc71;border:1px solid rgba(46,204,113,.35);border-radius:5px;font-weight:bold;cursor:pointer;padding:2px 7px;font-size:11px;transition:.15s}
+  .del:hover{background:#2ecc71;color:#000}
+  .addr{color:#cbd5e1;font-size:11.5px}
+  .empty{text-align:center;color:#64748b;font-size:12px;padding:18px 10px;border:1px dashed rgba(255,255,255,.1);border-radius:9px}
   .m{position:absolute;width:28px;height:28px;background:#e74c3c;border:3px solid #f1c40f;border-radius:50%;transform:translate(-50%,-50%) scale(var(--s,1));cursor:pointer;z-index:20;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:10px;animation:p 1.4s infinite}
   @keyframes p{0%{box-shadow:0 0 0 0 rgba(231,76,60,.9)}70%{box-shadow:0 0 0 16px rgba(231,76,60,0)}100%{box-shadow:0 0 0 0 rgba(231,76,60,0)}}
   .pop{position:absolute;width:260px;background:#1a1f29;color:#fff;padding:11px;border-radius:8px;border:2px solid #f1c40f;font-size:12px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.95);z-index:200;display:none;cursor:default;bottom:34px;left:50%;transform:translateX(-50%);text-align:left}
@@ -32,9 +47,17 @@
 <body>
 <div id="bg"></div>
 <div id="ui">
-  <h2>⚠️ Диспетчерская Горгаз (104)</h2>
-  <div class="row"><span>Заявок: <b id="c" style="color:#f1c40f">0</b> / 7</span><button id="add">+ Вызов</button></div>
-  <div id="st">Подключение к базе...</div>
+  <div class="hdr">
+    <img src="logo.png" alt="104">
+    <div>
+      <div class="hdr-t">Горгаз • Служба 104</div>
+      <div class="hdr-s"><span class="dot" id="dot"></span><span id="st">Подключение к базе...</span></div>
+    </div>
+  </div>
+  <div class="bar">
+    <span>Активных вызовов: <b id="c" style="color:#f1c40f;font-size:14px">0</b> / 7</span>
+    <button id="add">+ Вызов</button>
+  </div>
   <div id="logs"></div>
 </div>
 <div id="vp"><div id="box"><img id="img" src="map.png"><div id="lay"></div></div></div>
@@ -102,7 +125,9 @@ window.addEventListener('pointerdown', function() {
         if(openId===c.id)p.classList.add('on');
         p.innerHTML='<span class="x">✖</span><b style="color:#f1c40f">⚠️ '+c.t+'</b><br><b>Вызывающий:</b> '+c.n+'<br><b>Адрес:</b> '+c.a+'<br><b>Приоритет:</b> '+c.p+' | '+c.tm+'<div class="q">'+c.d+'</div><button class="ok">✅ Закрыть вызов</button>';
         m.appendChild(p);lay.appendChild(m);
-        var it=document.createElement('div');it.className='log';it.innerHTML='<span class="del">✔</span><b>('+c.tm+') '+c.t+'</b><br>'+c.a;
+       var cls=c.p==='Средний'?' p-mid':(c.p==='Высокий'?' p-high':'');
+var it=document.createElement('div');it.className='log'+cls;
+it.innerHTML='<div class="log-top"><div><span class="badge">'+c.p+'</span> <span style="color:#94a3b8;font-size:11px">'+c.tm+'</span></div><span class="del" title="Закрыть вызов">✔</span></div><div style="font-weight:700;color:#fff;margin-bottom:2px">'+c.t+'</div><div class="addr">📍 '+c.a+'</div>';
         logs.appendChild(it);
         function delCall(e){
           e.stopPropagation();
