@@ -236,7 +236,8 @@ window.addEventListener('pointerdown', function() {
         it.onclick=function(){openId=c.id;render(state);};
         it.querySelector('.del').onclick=delCall;
       })(calls.at(i));
-
+  }
+}
   function saveState(newState){
     return fetch(URL,{method:'PATCH',headers:{"Content-Type":"application/json"},body:JSON.stringify({data:newState})}).then(function(){lastHash='';sync();});
   }
