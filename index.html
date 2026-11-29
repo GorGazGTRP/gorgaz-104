@@ -141,7 +141,7 @@ window.addEventListener('pointerdown', function() { if (!actx) try { actx = new 
       document.getElementById('st').innerText='Онлайн • База подключена ✅';
       var state=(rows&&rows.at(0)&&rows.at(0).data)?rows.at(0).data:{calls:new Array(),nextTime:0};
       var h=JSON.stringify(state.calls)+'|'+openId;
-      if(h!==lastHash){if(lastHash!=='')beep();lastHash=h;render(state);}
+      if(h!==lastHash){if(lastHash!=='' && state.calls.length > JSON.parse(lastHash.split('|').at(0)).length)beep();lastHash=h;render(state);}
       if(!state.nextTime || Date.now()>=state.nextTime)createCall(false);
     }).catch(function(err){
       document.getElementById('st').innerText='Ошибка: '+err.message;
