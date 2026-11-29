@@ -127,7 +127,7 @@
     var nick = document.getElementById('unick').value.trim();
     var pass = document.getElementById('upass').value.trim();
     var err = document.getElementById('aerr');
-    if(!/^[A-Za-z0-9_]{3,24}$/.test(nick)){ err.innerText='Ник на английском (3-24 символа, например Ivan_Ivanov)'; return; }
+    if(nick.length < 3 || nick.length > 24){ err.innerText='Ник должен быть от 3 до 24 символов'; return; }
     if(pass.length < 3){ err.innerText='Пароль не короче 3 символов'; return; }
     err.innerText = 'Проверка...';
     fetch(BASE + "users?nick=eq." + encodeURIComponent(nick) + "&apikey=" + KEY).then(function(r){ return r.json(); }).then(function(rows){
