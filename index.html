@@ -12,7 +12,8 @@
   #img{display:block;pointer-events:none}
   #ui{position:fixed;top:15px;right:15px;width:305px;max-height:85vh;background:rgba(20,24,31,.95);color:#fff;padding:14px;border-radius:10px;z-index:1000;border-top:4px solid #f1c40f;overflow-y:auto}
   #ui h2{font-size:15px;color:#f1c40f;margin-bottom:8px}
-  .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px}
+  #st{font-size:11px;color:#95a5a6;margin-bottom:10px}
   #add{background:#f1c40f;color:#000;border:none;padding:4px 10px;border-radius:5px;font-weight:bold;cursor:pointer}
   #add:hover{background:#f39c12}
   .log{background:rgba(255,255,255,.08);padding:8px;border-radius:6px;margin-bottom:7px;font-size:12px;border-left:4px solid #e74c3c;cursor:pointer}
@@ -30,6 +31,7 @@
 <div id="ui">
   <h2>⚠️ Диспетчерская Горгаз (104)</h2>
   <div class="row"><span>Заявок: <b id="c" style="color:#f1c40f">0</b> / 7</span><button id="add">+ Вызов</button></div>
+  <div id="st">Подключение к базе...</div>
   <div id="logs"></div>
 </div>
 <div id="vp"><div id="box"><img id="img" src="map.png"><div id="lay"></div></div></div>
@@ -101,20 +103,22 @@
       var l=loc.at(Math.random()*loc.length).split(';'),t=inc.at(Math.random()*inc.length).split(';'),n=fio.at(Math.random()*fio.length);
       var d=new Date(),tm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
       var newCall={t:t.at(0),p:t.at(1),d:t.at(2),n:n,a:l.at(0),x:Math.min(96,Math.max(4,+l.at(1)+(Math.random()-.5)*3)),y:Math.min(96,Math.max(4,+l.at(2)+(Math.random()-.5)*3)),tm:tm};
-      Promise.all([
-        fetch(DB+'/nextTime.json',{method:'PUT',body:JSON.stringify(now+nextDelay)}),
-        fetch(DB+'/calls.json',{method:'POST',body:JSON.stringify(newCall)})
-      ]).then(function(){busy=0;sync();}).catch(function(){busy=0;});
+      fetch(DB+'/nextTime.json',{method:'PUT',body:JSON.stringify(now+nextDelay)}).then(function(){
+        return fetch(DB+'/calls.json',{method:'POST',body:JSON.stringify(newCall)});
+      }).then(function(){busy=0;sync();}).catch(function(){busy=0;});
     }).catch(function(){busy=0;});
   }
 
   function sync(){
     fetch(DB+'.json').then(function(r){return r.json();}).then(function(data){
+      document.getElementById('st').innerText='Онлайн • База подключена ✅';
       data=data||{};
       var calls=data.calls||{};
       var h=JSON.stringify(calls)+'|'+openId;
       if(h!==lastHash){lastHash=h;render(calls);}
       if(!data.nextTime || Date.now()>=data.nextTime)createCall(false);
+    }).catch(function(){
+      document.getElementById('st').innerText='Ошибка связи с базой ❌';
     });
   }
 
