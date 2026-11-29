@@ -36,7 +36,9 @@
 </div>
 <div id="vp"><div id="box"><img id="img" src="map.png"><div id="lay"></div></div></div>
 <script>
-  var DB = "https://gorgaz-104" + "-default-rtdb.firebaseio.com";
+  var URL = "https://renuyxgqisigpndrohkx" + ".supabase.co/rest/v1/state?id=eq.1";
+  var KEY = "sb_publishable_mj_JbRVaQ6ZJ5IfRjPpSzA_7sDnT_yC";
+  var HDR = { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json" };
 
   var vp=document.getElementById('vp'),box=document.getElementById('box'),img=document.getElementById('img'),sc=1,min=1,px=0,py=0,dr=0,sx=0,sy=0,openId=null,lastHash='',busy=0;
   function upd(){
@@ -63,60 +65,64 @@
   var loc="г. Арзамас, ул. Ленина 14;49;40|г. Южный, пр-т Победы 8;86;84|г. Нижегородск, ул. Садовая 22;10;23|пгт. Батырево, ул. Центральная 5;79;15|д. Сосновка, ул. Луговая 11;35;55|д. Бусаево, ул. Речная 3;40;75|д. Гарель, ул. Заводская 1;87;53|д. Корякино, ул. Полевая 19;60;72|с. Роговичи, ул. Мира 7;83;29|п. Эдово, ул. Северная 12;10;4|д. Малиновка, ул. Лесная 9;13;72|мкр. Солнечный, ул. Дачная 16;84;67".split('|');
   var inc="Запах газа в подъезде;Высокий;«Алло, это 104? В подъезде дико воняет газом, соседи выходят на улицу!»|Утечка на кухне;Критический;«Двигали плиту, шланг треснул, шипит сильно! Вентиль закис, не перекрыть!»|Повреждение трубы;Критический;«Грузовик задел жёлтую газовую трубу у дома, газ свистит на всю улицу!»|Сбой газового котла;Средний;«В частном доме котёл затух, сработал датчик загазованности, пахнет газом.»|Падение давления;Средний;«Конфорки еле горят и тухнут, как будто давление в трубе пропало.»".split('|');
 
-  function render(calls){
-    var entries=calls?Object.entries(calls):new Array();
-    document.getElementById('c').innerText=entries.length;
+  function render(state){
+    var calls=state.calls||new Array();
+    document.getElementById('c').innerText=calls.length;
     var lay=document.getElementById('lay'),logs=document.getElementById('logs');
     lay.innerHTML='';logs.innerHTML='';
-    for(var i=entries.length-1;i>=0;i--){
-      (function(pair){
-        var id=pair.at(0),c=pair.at(1);
+    for(var i=calls.length-1;i>=0;i--){
+      (function(c){
         var m=document.createElement('div');m.className='m';m.style.left=c.x+'%';m.style.top=c.y+'%';m.innerText='104';
         var p=document.createElement('div');p.className='pop';
         if(c.y<32)p.classList.add('dn');if(c.x<24)p.classList.add('lt');if(c.x>76)p.classList.add('rt');
-        if(openId===id)p.classList.add('on');
+        if(openId===c.id)p.classList.add('on');
         p.innerHTML='<span class="x">✖</span><b style="color:#f1c40f">⚠️ '+c.t+'</b><br><b>Вызывающий:</b> '+c.n+'<br><b>Адрес:</b> '+c.a+'<br><b>Приоритет:</b> '+c.p+' | '+c.tm+'<div class="q">'+c.d+'</div><button class="ok">✅ Закрыть вызов</button>';
         m.appendChild(p);lay.appendChild(m);
         var it=document.createElement('div');it.className='log';it.innerHTML='<span class="del">✔</span><b>('+c.tm+') '+c.t+'</b><br>'+c.a;
         logs.appendChild(it);
-        function delCall(e){e.stopPropagation();if(openId===id)openId=null;fetch(DB+'/calls/'+id+'.json',{method:'DELETE'}).then(sync);}
-        m.onclick=function(e){e.stopPropagation();openId=id;render(calls);};
-        p.querySelector('.x').onclick=function(e){e.stopPropagation();openId=null;render(calls);};
+        function delCall(e){
+          e.stopPropagation();
+          if(openId===c.id)openId=null;
+          var nextCalls=calls.filter(function(item){return item.id!==c.id;});
+          saveState({calls:nextCalls,nextTime:state.nextTime});
+        }
+        m.onclick=function(e){e.stopPropagation();openId=c.id;render(state);};
+        p.querySelector('.x').onclick=function(e){e.stopPropagation();openId=null;render(state);};
         p.querySelector('.ok').onclick=delCall;
-        it.onclick=function(){openId=id;render(calls);};
+        it.onclick=function(){openId=c.id;render(state);};
         it.querySelector('.del').onclick=delCall;
-      })(entries.at(i));
+      })(calls.at(i));
     }
+  }
+
+  function saveState(newState){
+    return fetch(URL,{method:'PATCH',headers:HDR,body:JSON.stringify({data:newState})}).then(function(){lastHash='';sync();});
   }
 
   function createCall(force){
     if(busy)return;
     busy=1;
-    fetch(DB+'.json').then(function(r){return r.json();}).then(function(data){
-      data=data||{};
-      var calls=data.calls||{};
-      var keys=Object.keys(calls);
-      if(keys.length>=7){busy=0;return;}
+    fetch(URL,{headers:HDR}).then(function(r){return r.json();}).then(function(rows){
+      var state=(rows&&rows.at(0)&&rows.at(0).data)?rows.at(0).data:{calls:new Array(),nextTime:0};
+      var calls=state.calls||new Array();
+      if(calls.length>=7){busy=0;return;}
       var now=Date.now();
-      if(!force && data.nextTime && now<data.nextTime){busy=0;return;}
+      if(!force && state.nextTime && now<state.nextTime){busy=0;return;}
       var nextDelay=Math.floor(Math.random()*1380001)+120000;
       var l=loc.at(Math.random()*loc.length).split(';'),t=inc.at(Math.random()*inc.length).split(';'),n=fio.at(Math.random()*fio.length);
       var d=new Date(),tm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-      var newCall={t:t.at(0),p:t.at(1),d:t.at(2),n:n,a:l.at(0),x:Math.min(96,Math.max(4,+l.at(1)+(Math.random()-.5)*3)),y:Math.min(96,Math.max(4,+l.at(2)+(Math.random()-.5)*3)),tm:tm};
-      fetch(DB+'/nextTime.json',{method:'PUT',body:JSON.stringify(now+nextDelay)}).then(function(){
-        return fetch(DB+'/calls.json',{method:'POST',body:JSON.stringify(newCall)});
-      }).then(function(){busy=0;sync();}).catch(function(){busy=0;});
+      calls.push({id:String(now)+Math.random(),t:t.at(0),p:t.at(1),d:t.at(2),n:n,a:l.at(0),x:Math.min(96,Math.max(4,+l.at(1)+(Math.random()-.5)*3)),y:Math.min(96,Math.max(4,+l.at(2)+(Math.random()-.5)*3)),tm:tm});
+      saveState({calls:calls,nextTime:now+nextDelay}).then(function(){busy=0;}).catch(function(){busy=0;});
     }).catch(function(){busy=0;});
   }
 
   function sync(){
-    fetch(DB+'.json').then(function(r){return r.json();}).then(function(data){
+    fetch(URL,{headers:HDR}).then(function(r){return r.json();}).then(function(rows){
       document.getElementById('st').innerText='Онлайн • База подключена ✅';
-      data=data||{};
-      var calls=data.calls||{};
-      var h=JSON.stringify(calls)+'|'+openId;
-      if(h!==lastHash){lastHash=h;render(calls);}
-      if(!data.nextTime || Date.now()>=data.nextTime)createCall(false);
+      var state=(rows&&rows.at(0)&&rows.at(0).data)?rows.at(0).data:{calls:new Array(),nextTime:0};
+      var h=JSON.stringify(state.calls)+'|'+openId;
+      if(h!==lastHash){lastHash=h;render(state);}
+      if(!state.nextTime || Date.now()>=state.nextTime)createCall(false);
     }).catch(function(){
       document.getElementById('st').innerText='Ошибка связи с базой ❌';
     });
