@@ -36,9 +36,9 @@
 </div>
 <div id="vp"><div id="box"><img id="img" src="map.png"><div id="lay"></div></div></div>
 <script>
-  var URL = "https:||renuyxgqisigpndrohkx.supabase.co|rest|v1|state?id=eq.1".split('|').join('/');
   var KEY = "sb_publishable_mj_JbRVaQ6ZJ5IfRjPpSzA_7sDnT_yC";
-  var HDR = { "apikey": KEY, "Content-Type": "application/json" };
+  var URL = "https:||renuyxgqisigpndrohkx.supabase.co|rest|v1|state?id=eq.1&apikey=".split('|').join('/') + KEY;
+
   var vp=document.getElementById('vp'),box=document.getElementById('box'),img=document.getElementById('img'),sc=1,min=1,px=0,py=0,dr=0,sx=0,sy=0,openId=null,lastHash='',busy=0;
   function upd(){
     var vw=vp.clientWidth,vh=vp.clientHeight,mw=(img.naturalWidth||1024)*sc,mh=(img.naturalHeight||968)*sc;
@@ -95,13 +95,13 @@
   }
 
   function saveState(newState){
-    return fetch(URL,{method:'PATCH',headers:HDR,body:JSON.stringify({data:newState})}).then(function(){lastHash='';sync();});
+    return fetch(URL,{method:'PATCH',headers:{"Content-Type":"application/json"},body:JSON.stringify({data:newState})}).then(function(){lastHash='';sync();});
   }
 
   function createCall(force){
     if(busy)return;
     busy=1;
-    fetch(URL,{headers:HDR}).then(function(r){return r.json();}).then(function(rows){
+    fetch(URL).then(function(r){return r.json();}).then(function(rows){
       var state=(rows&&rows.at(0)&&rows.at(0).data)?rows.at(0).data:{calls:new Array(),nextTime:0};
       var calls=state.calls||new Array();
       if(calls.length>=7){busy=0;return;}
@@ -116,7 +116,7 @@
   }
 
   function sync(){
-    fetch(URL,{headers:HDR}).then(function(r){
+    fetch(URL).then(function(r){
       if(!r.ok) throw new Error('HTTP '+r.status);
       return r.json();
     }).then(function(rows){
