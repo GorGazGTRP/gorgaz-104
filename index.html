@@ -133,9 +133,9 @@
     fetch(BASE + "users?nick=eq." + encodeURIComponent(nick) + "&apikey=" + KEY).then(function(r){ return r.json(); }).then(function(rows){
       if(mode === 'reg'){
         if(rows && rows.length){ err.innerText='Этот ник уже занят!'; return; }
-        fetch(UURL, { method:'POST', headers:{"Content-Type":"application/json"}, body:JSON.stringify({nick:nick, pass:pass}) }).then(function(){ err.innerText=''; setUser(nick); });
+        fetch(UURL, { method:'POST', headers:{"Content-Type":"application/json"}, body:JSON.stringify({nick:nick, pass:pass}) }).then(function(res){ if(!res.ok) throw new Error('Ошибка базы ' + res.status); err.innerText=''; setUser(nick); }).catch(function(e){ err.innerText = e.message; });
       } else {
-        if(!rows || !rows.length){ err.innerText='Аккаунт не найден. Переключитесь на Регистрацию.'; return; }
+        if(!rows || rows.length === 0){ err.innerText='Аккаунт не найден. Переключитесь на Регистрацию.'; return; }
         if(rows.at(0).pass !== pass){ err.innerText='Неверный пароль!'; return; }
         err.innerText=''; setUser(nick);
       }
